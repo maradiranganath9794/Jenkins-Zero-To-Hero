@@ -72,36 +72,40 @@ pipeline {
             }
         }
 
-        stage('Update Deployment File') {
-            environment {
-                GIT_REPO_NAME = 'Jenkins-Zero-To-Hero'
-                GIT_USER_NAME = 'maradiranganath9794'
-            }
-            steps {
-                withCredentials([
-                    string(credentialsId: 'github',
-                           variable: 'GITHUB_TOKEN')
-                ]) {
-                    sh '''
-                        whoami
-                        pwd
-                        ls -la .git
-                        git config --global --add safe.directory /var/lib/jenkins/workspace/my-devops
-                        git config user.name "Jenkins"
-                        git config user.email "maradiranganath9794@gmail.com"
+       
+     stage('Update Deployment File') {
+       environment {
+        GIT_REPO_NAME = 'Jenkins-Zero-To-Hero'
+        GIT_USER_NAME = 'maradiranganath9794'
+    }
+        steps {
+          withCredentials([
+            string(credentialsId: 'github',
+                   variable: 'GITHUB_TOKEN')
+        ]) {
+            sh '''
+                set -e
 
-                        sed -i "s/replaceImageTag/${BUILD_NUMBER}/g" \
-                        java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
+                git config --global --add safe.directory /var/lib/jenkins/workspace/my-devops
+                git config user.name "Jenkins"
+                git config user.email "maradiranganath9794@gmail.com"
 
-                        git add java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
+                git remote set-url origin https://github.com/${GIT_USER_NAME}/${GIT_REPO_NAME}.git
 
-                        git commit -m "Update deployment image to version ${BUILD_NUMBER}"
-                        git remote set-url origin https://github.com/maradiranganath9794/Jenkins-Zero-To-Hero.git
-                        git pull --rebase origin main
-                        git push https://${GITHUB_TOKEN}@github.com/${GIT_USER_NAME}/${GIT_REPO_NAME}.git HEAD:main
-                    '''
-                }
-            }
+                git pull --rebase origin main
+
+                sed -i "s|image: maradiranganath9794/ultimate-cicd:.*|image: maradiranganath9794/ultimate-cicd:${BUILD_NUMBER}|" \
+                java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
+
+                git add java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
+
+                if ! git diff --cached --quiet; then
+                    git commit -m "Update deployment image to version ${BUILD_NUMBER}"
+                    git push https://${GITHUB_TOKEN}@github.com/${GIT_USER_NAME}/${GIT_REPO_NAME}.git HEAD:main
+                else
+                    echo "No deployment changes to commit"
+                fi
+            '''
         }
     }
 }
