@@ -82,9 +82,11 @@ pipeline {
                            variable: 'GITHUB_TOKEN')
                 ]) {
                     sh '''
-                        sudo -u jenkins git -C /var/lib/jenkins/workspace/my-devops config user.name "Jenkins"
-
-                        sudo -u jenkins git -C /var/lib/jenkins/workspace/my-devops config user.email "maradiranganath9794@gmail.com"
+                        whoami
+                        pwd
+                        ls -la .git
+                        git config user.name "Jenkins"
+                        git config user.email "maradiranganath9794@gmail.com"
 
                         sed -i "s/replaceImageTag/${BUILD_NUMBER}/g" \
                         java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
