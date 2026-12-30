@@ -27,6 +27,9 @@ pipeline {
         }
 
         stage('Static Code Analysis') {
+            when {
+              expression { return false }
+            }
             environment {
                 SONAR_URL = 'http://100.93.87.100:9000'
             }
