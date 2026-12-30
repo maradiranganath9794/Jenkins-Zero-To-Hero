@@ -11,6 +11,7 @@ pipeline {
 
         stage('Checkout') {
             steps {
+                deleteDir()
                 git branch: 'main',
                     url: 'https://github.com/iam-veeramalla/Jenkins-Zero-To-Hero.git'
             }
@@ -98,7 +99,7 @@ pipeline {
                         git config user.name "Jenkins"
                         git config user.email "maradiranganath9794@gmail.com"
 
-                        git remote set-url origin https://github.com/${GIT_USER_NAME}/${GIT_REPO_NAME}.git
+                        
 
                         git pull --rebase origin main
 
