@@ -49,6 +49,9 @@ pipeline {
         }
 
         stage('Build and Push Docker Image') {
+            when {
+              expression { return false }
+            }
             environment {
                 DOCKER_IMAGE = "maradikr/ultimate-cicd:${BUILD_NUMBER}"
             }
