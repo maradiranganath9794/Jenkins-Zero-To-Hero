@@ -18,8 +18,8 @@ pipeline {
 
         stage('Build and Test') {
             steps {
-                sh 'ls -ltr'
                 sh '''
+                    ls -ltr
                     cd java-maven-sonar-argocd-helm-k8s/spring-boot-app
                     mvn clean package
                 '''
@@ -28,20 +28,25 @@ pipeline {
 
         stage('Static Code Analysis') {
             when {
-              expression { return false }
+                expression { return false }
             }
+
             environment {
                 SONAR_URL = 'http://100.93.87.100:9000'
             }
+
             steps {
                 withCredentials([
-                    string(credentialsId: 'sonarqube',
-                           variable: 'SONAR_AUTH_TOKEN')
+                    string(
+                        credentialsId: 'sonarqube',
+                        variable: 'SONAR_AUTH_TOKEN'
+                    )
                 ]) {
                     sh '''
                         cd java-maven-sonar-argocd-helm-k8s/spring-boot-app
+
                         mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar \
-                            -Dsonar.login=$SONAR_AUTH_TOKEN \
+                            -Dsonar.token=$SONAR_AUTH_TOKEN \
                             -Dsonar.host.url=$SONAR_URL
                     '''
                 }
@@ -49,10 +54,10 @@ pipeline {
         }
 
         stage('Build and Push Docker Image') {
-            
             environment {
                 DOCKER_IMAGE = "maradikr/ultimate-cicd:${BUILD_NUMBER}"
             }
+
             steps {
                 script {
                     sh '''
@@ -72,41 +77,46 @@ pipeline {
             }
         }
 
-       
-     stage('Update Deployment File') {
-       environment {
-        GIT_REPO_NAME = 'Jenkins-Zero-To-Hero'
-        GIT_USER_NAME = 'maradiranganath9794'
-    }
-        steps {
-          withCredentials([
-            string(credentialsId: 'github',
-                   variable: 'GITHUB_TOKEN')
-        ]) {
-            sh '''
-                set -e
+        stage('Update Deployment File') {
+            environment {
+                GIT_REPO_NAME = 'Jenkins-Zero-To-Hero'
+                GIT_USER_NAME = 'maradiranganath9794'
+            }
 
-                git config --global --add safe.directory /var/lib/jenkins/workspace/my-devops
-                git config user.name "Jenkins"
-                git config user.email "maradiranganath9794@gmail.com"
+            steps {
+                withCredentials([
+                    string(
+                        credentialsId: 'github',
+                        variable: 'GITHUB_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set -e
 
-                git remote set-url origin https://github.com/${GIT_USER_NAME}/${GIT_REPO_NAME}.git
+                        git config --global --add safe.directory /var/lib/jenkins/workspace/my-devops
 
-                git pull --rebase origin main
+                        git config user.name "Jenkins"
+                        git config user.email "maradiranganath9794@gmail.com"
 
-                sed -i "s|image: maradiranganath9794/ultimate-cicd:.*|image: maradiranganath9794/ultimate-cicd:${BUILD_NUMBER}|" \
-                java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
+                        git remote set-url origin https://github.com/${GIT_USER_NAME}/${GIT_REPO_NAME}.git
 
-                git add java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
+                        git pull --rebase origin main
 
-                if ! git diff --cached --quiet; then
-                    git commit -m "Update deployment image to version ${BUILD_NUMBER}"
-                    git push https://${GITHUB_TOKEN}@github.com/${GIT_USER_NAME}/${GIT_REPO_NAME}.git HEAD:main
-                else
-                    echo "No deployment changes to commit"
-                fi
-            '''
+                        sed -i "s|image: maradikr/ultimate-cicd:.*|image: maradikr/ultimate-cicd:${BUILD_NUMBER}|" \
+                        java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
+
+                        git add java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
+
+                        if ! git diff --cached --quiet; then
+                            git commit -m "Update deployment image to version ${BUILD_NUMBER}"
+
+                            git push https://${GITHUB_TOKEN}@github.com/${GIT_USER_NAME}/${GIT_REPO_NAME}.git HEAD:main
+                        else
+                            echo "No deployment changes to commit"
+                        fi
+                    '''
+                }
+            }
         }
     }
 }
-
