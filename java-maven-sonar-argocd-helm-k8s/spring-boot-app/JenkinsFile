@@ -5,6 +5,12 @@ pipeline {
       args '--user root -v /var/run/docker.sock:/var/run/docker.sock'
     }
   }
+  parameters {
+    booleanParam(name: 'RUN_BUILD', defaultValue: true, description: 'Run Maven build and tests')
+    booleanParam(name: 'RUN_SONAR', defaultValue: false, description: 'Run SonarQube analysis')
+    booleanParam(name: 'RUN_DOCKER', defaultValue: false, description: 'Build and push Docker image')
+    booleanParam(name: 'RUN_DEPLOYMENT_UPDATE', defaultValue: true, description: 'Update deployment manifest')
+}
   options {
     skipDefaultCheckout(true)
   }
@@ -23,6 +29,9 @@ pipeline {
       }
     }
     stage('Static Code Analysis') {
+      when {
+        expression { params.RUN_SONAR }
+      }
       environment {
         SONAR_URL = "http://100.93.87.100:9000"
       }
@@ -33,6 +42,9 @@ pipeline {
       }
     }
     stage('Build and Push Docker Image') {
+      when {
+        expression { params.RUN_DOCKER }
+      }
       environment {
         DOCKER_IMAGE = "maradikr/ultimate-cicd:${BUILD_NUMBER}"
         //DOCKERFILE_LOCATION = "java-maven-sonar-argocd-helm-k8s/spring-boot-app/Dockerfile"
@@ -67,6 +79,7 @@ pipeline {
                     ls -ld .git || true
 
                     git status
+                    git config --global --add safe.directory "$WORKSPACE"
                     git config user.email "maradiranganath9794@gmail.com"
                     git config user.name "maradi"
                     BUILD_NUMBER=${BUILD_NUMBER}
