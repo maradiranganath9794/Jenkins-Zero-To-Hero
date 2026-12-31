@@ -5,11 +5,14 @@ pipeline {
       args '--user root -v /var/run/docker.sock:/var/run/docker.sock'
     }
   }
+  options {
+    skipDefaultCheckout(true)
+  }
   stages {
     stage('Checkout') {
       steps { 
-        sh 'echo passed'
-        // git branch: 'main', url: 'https://github.com/maradiranganath9794/Jenkins-Zero-To-Hero.git'
+        //sh 'echo passed'
+        git branch: 'main', url: 'https://github.com/maradiranganath9794/Jenkins-Zero-To-Hero.git'
       }
     }
     stage('Build and Test') {
@@ -50,9 +53,20 @@ pipeline {
             GIT_REPO_NAME = "Jenkins-Zero-To-Hero"
             GIT_USER_NAME = "maradiranganath9794"
         }
+       
         steps {
             withCredentials([string(credentialsId: 'github', variable: 'GITHUB_TOKEN')]) {
                 sh '''
+                    echo "Current directory:"
+                    pwd
+
+                    echo "Workspace contents:"
+                    ls -la
+
+                    echo "Git directory check:"
+                    ls -ld .git || true
+
+                    git status
                     git config user.email "maradiranganath9794@gmail.com"
                     git config user.name "maradi"
                     BUILD_NUMBER=${BUILD_NUMBER}
