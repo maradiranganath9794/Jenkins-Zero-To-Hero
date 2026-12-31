@@ -69,6 +69,7 @@ pipeline {
         steps {
             withCredentials([string(credentialsId: 'github', variable: 'GITHUB_TOKEN')]) {
                 sh '''
+                    git config --global --add safe.directory "$WORKSPACE"
                     echo "Current directory:"
                     pwd
 
@@ -79,7 +80,7 @@ pipeline {
                     ls -ld .git || true
 
                     git status
-                    git config --global --add safe.directory "$WORKSPACE"
+                   
                     git config user.email "maradiranganath9794@gmail.com"
                     git config user.name "maradi"
                     BUILD_NUMBER=${BUILD_NUMBER}
